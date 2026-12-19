@@ -34,3 +34,22 @@ test('admin export is denied when ADMIN_KEY is not configured', async function (
     assert.strictEqual(response.status, 403);
   });
 });
+
+test('order creation rejects invalid input before mutating inventory or ledgers', async function () {
+  await withServer(async function (port) {
+    var response = await fetch('http://127.0.0.1:' + port + '/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: [{ id: 1, qty: 'not-a-number' }],
+        paymentMode: 'wire-transfer',
+        status: 'unknown'
+      })
+    });
+
+    assert.strictEqual(response.status, 400);
+    assert.deepStrictEqual(await response.json(), {
+      error: 'Item quantity must be a positive whole number'
+    });
+  });
+});
