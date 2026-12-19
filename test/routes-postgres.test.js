@@ -19,6 +19,7 @@ test('PostgreSQL routes enforce stock, cancellation, and settlement invariants',
   app.use('/api', require('../routes/products'));
   app.use('/api', require('../routes/customers'));
   app.use('/api', require('../routes/orders'));
+  app.use('/api', require('../routes/reports'));
   app.use(function (err, req, res, next) { res.status(500).json({ error: err.message }); });
   var server = await new Promise(function (resolve) { var s = app.listen(0, '127.0.0.1', function () { resolve(s); }); });
   var base = 'http://127.0.0.1:' + server.address().port + '/api';
@@ -31,6 +32,11 @@ test('PostgreSQL routes enforce stock, cancellation, and settlement invariants',
     var customers = await (await fetch(base + '/customers')).json();
     assert.ok(products.some(function (p) { return p.id === productId; }));
     assert.ok(customers.customers.some(function (c) { return c.id === customerId; }));
+    var preview = await post('/pricing/preview', { items: [{ id: productId, qty: 1 }] });
+    assert.equal(preview.status, 200);
+    assert.equal(preview.body.totals.subtotal, 100);
+    var dashboard = await (await fetch(base + '/reports/dashboard')).json();
+    assert.ok(dashboard.summary.inventory.totalSkus >= 1);
     var duplicate = await post('/orders', { items: [{ id: productId, qty: 2 }, { id: productId, qty: 2 }] });
     assert.equal(duplicate.status, 409);
     var placed = await post('/orders', { items: [{ id: productId, qty: 2 }], customerId: customerId, paymentMode: 'khata' });
