@@ -2,8 +2,7 @@ var express = require('express');
 var path = require('path');
 
 var config = require('./config');
-var store = require('./lib/store');
-var orders = require('./lib/orders');
+var store = require('./lib/postgres-store')(process.env.DATABASE_URL);
 var invoice = require('./lib/invoice');
 
 var productRoutes = require('./routes/products');
@@ -22,11 +21,29 @@ app.use('/api', customerRoutes);
 app.use('/api', reportRoutes);
 
 // Added Nov 2021 (Neha): Printable HTML invoice view for the accountant
-app.get('/orders/:id/invoice', function (req, res) {
-  var db = store.read();
-  var o = orders.get(db, req.params.id);
-  if (!o) return res.status(404).send('Order not found');
-  res.send(invoice.render(o));
+app.get('/orders/:id/invoice', async function (req, res, next) {
+  try {
+    if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(Number(req.params.id))) {
+      return res.status(400).send('Invalid order ID');
+    }
+    var row = await store.getOrder(req.params.id);
+    if (!row) return res.status(404).send('Order not found');
+    var items = await store.listOrderItems(row.id);
+    var date = row.order_date;
+    var displayDate = date instanceof Date
+      ? String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0') + '/' + date.getFullYear()
+      : String(date).split('-').reverse().join('/');
+    res.send(invoice.render({
+      id: Number(row.id), date: displayDate, customer: row.customer_name, paymentMode: row.payment_mode,
+      status: row.status, coupon: row.coupon, total: Number(row.total),
+      items: items.map(function (item) {
+        return { id: Number(item.product_id), sku: item.sku, name: item.name, hsn: item.hsn,
+          price: Number(item.unit_price), qty: item.quantity };
+      })
+    }));
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.use(function (err, req, res, next) {

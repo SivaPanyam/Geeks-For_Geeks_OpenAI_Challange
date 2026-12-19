@@ -13,14 +13,7 @@ test('PostgreSQL routes enforce stock, cancellation, and settlement invariants',
   var productId = Number(product.rows[0].id);
   var customerId = Number(customer.rows[0].id);
   process.env.DATABASE_URL = url;
-  var express = require('express');
-  var app = express();
-  app.use(express.json());
-  app.use('/api', require('../routes/products'));
-  app.use('/api', require('../routes/customers'));
-  app.use('/api', require('../routes/orders'));
-  app.use('/api', require('../routes/reports'));
-  app.use(function (err, req, res, next) { res.status(500).json({ error: err.message }); });
+  var app = require('../server');
   var server = await new Promise(function (resolve) { var s = app.listen(0, '127.0.0.1', function () { resolve(s); }); });
   var base = 'http://127.0.0.1:' + server.address().port + '/api';
   async function post(path, body) {
@@ -41,6 +34,13 @@ test('PostgreSQL routes enforce stock, cancellation, and settlement invariants',
     assert.equal(duplicate.status, 409);
     var placed = await post('/orders', { items: [{ id: productId, qty: 2 }], customerId: customerId, paymentMode: 'khata' });
     assert.equal(placed.status, 201, JSON.stringify(placed.body));
+    var invoiceResponse = await fetch('http://127.0.0.1:' + server.address().port + '/orders/' + placed.body.id + '/invoice');
+    assert.equal(invoiceResponse.status, 200);
+    var invoiceHtml = await invoiceResponse.text();
+    assert.match(invoiceHtml, /Route test product/);
+    assert.match(invoiceHtml, /Route test customer/);
+    assert.equal((await fetch('http://127.0.0.1:' + server.address().port + '/orders/invalid/invoice')).status, 400);
+    assert.equal((await fetch('http://127.0.0.1:' + server.address().port + '/orders/999999999/invoice')).status, 404);
     assert.equal(Number((await db.query('SELECT stock FROM products WHERE id=$1', [productId])).rows[0].stock), 1);
     assert.equal((await post('/orders', { items: [{ id: productId, qty: 2 }] })).status, 409);
     var cancels = await Promise.all([post('/orders/' + placed.body.id + '/cancel', {}), post('/orders/' + placed.body.id + '/cancel', {})]);
