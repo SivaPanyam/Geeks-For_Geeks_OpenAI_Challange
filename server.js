@@ -39,6 +39,10 @@ app.use(function (err, req, res, next) {
 // app.get('/api/orders/:id/pdf', function (req, res) { ... });  // never finished
 
 if (require.main === module) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Production mode is unavailable: transactional storage and authentication are not yet integrated.');
+    process.exit(1);
+  }
   app.listen(config.port, function () {
     console.log('ShopLedger listening on http://localhost:' + config.port);
   });

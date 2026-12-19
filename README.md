@@ -37,4 +37,4 @@ npm start
 
 ## Important limits
 
-`data/db.json` is anonymized sample data. The current JSON-file store is suitable for local demos and single-process development only; use a transactional database, backups, authentication, TLS, and access controls before handling real business records in production.
+`data/db.json` is anonymized sample data. The current JSON-file store is suitable for local demos and single-process development only; use a transactional database, backups, authentication, TLS, and access controls before handling real business records in production. The server deliberately refuses to start with `NODE_ENV=production` until transactional storage and authentication are integrated.

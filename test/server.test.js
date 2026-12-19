@@ -1,6 +1,18 @@
 var test = require('node:test');
 var assert = require('node:assert');
+var spawnSync = require('node:child_process').spawnSync;
 var app = require('../server');
+
+test('production startup fails closed until authentication and transactional storage are integrated', function () {
+  var result = spawnSync(process.execPath, ['server.js'], {
+    cwd: require('node:path').join(__dirname, '..'),
+    env: Object.assign({}, process.env, { NODE_ENV: 'production' }),
+    encoding: 'utf8',
+    timeout: 5000
+  });
+  assert.strictEqual(result.status, 1);
+  assert.match(result.stderr, /transactional storage and authentication are not yet integrated/);
+});
 
 function withServer(run) {
   return new Promise(function (resolve, reject) {
