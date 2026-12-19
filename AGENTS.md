@@ -6,11 +6,11 @@ ShopLedger is a small Node/Express application. `server.js` configures Express a
 
 ## Build, Test, and Development Commands
 
-- `npm install` installs the Express and body-parser dependencies.
+- `npm ci` installs the locked Express dependency set.
 - `npm start` runs `node server.js` and serves the app on port 3000 unless `PORT` is set.
-- `npm test` currently exits with a “no test specified” message; do not describe it as a passing test suite.
+- `npm test` runs the Node test suite.
 
-There is no build step, bundler, linter, or formatter configured. Verify focused changes manually through the relevant API/UI path and, when practical, add automated tests before relying on `npm test`.
+There is no build step, bundler, linter, or formatter configured. Verify focused changes manually through the relevant API/UI path and add automated tests for behavior changes.
 
 ## Coding Style & Naming Conventions
 
@@ -20,7 +20,7 @@ Dates in existing order and settlement data use `DD/MM/YYYY`; use `lib/dates.js`
 
 ## Testing Guidelines
 
-No test framework or test directory currently exists. For new coverage, add a focused Node-compatible test setup and name files after the behavior they cover, for example `test/orders.test.js`. Cover order creation, stock changes, Khata credit limits, settlements, cancellation, and date-range behavior. Use isolated copies of `data/db.json`; never run tests against production-like ledger data.
+Tests use `node:test` in `test/`. Name files after the behavior they cover, for example `test/orders.test.js`. Cover order creation, stock changes, Khata credit limits, settlements, cancellation, and date-range behavior. Use isolated copies of `data/db.json`; never run tests against production-like ledger data.
 
 ## Commit, Pull Request, and Security Guidance
 
