@@ -4,6 +4,7 @@ var path = require('path');
 var config = require('./config');
 var store = require('./lib/postgres-store')(process.env.DATABASE_URL);
 var invoice = require('./lib/invoice');
+var auth = require('./lib/auth');
 
 var productRoutes = require('./routes/products');
 var orderRoutes = require('./routes/orders');
@@ -15,13 +16,16 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.use('/api', require('./routes/auth'));
+app.use('/api', auth.requireAuth);
+app.use('/api/admin', auth.requireRole('admin'));
 app.use('/api', productRoutes);
 app.use('/api', orderRoutes);
 app.use('/api', customerRoutes);
 app.use('/api', reportRoutes);
 
 // Added Nov 2021 (Neha): Printable HTML invoice view for the accountant
-app.get('/orders/:id/invoice', async function (req, res, next) {
+app.get('/orders/:id/invoice', auth.requireAuth, async function (req, res, next) {
   try {
     if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(Number(req.params.id))) {
       return res.status(400).send('Invalid order ID');

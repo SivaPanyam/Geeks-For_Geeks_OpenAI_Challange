@@ -6,6 +6,7 @@ var pricing = require('../lib/pricing');
 var coupons = require('../lib/coupons');
 var orders = require('../lib/orders');
 var tax = require('../lib/tax');
+var auth = require('../lib/auth');
 
 var router = express.Router();
 
@@ -138,7 +139,7 @@ router.post('/orders', async function (req, res, next) {
           name: items[k].name, hsn: items[k].hsn, quantity: items[k].qty, unit_price: items[k].price,
           taxable_amount: line.taxable, gst_rate: line.gstPercent, cgst: split.cgst, sgst: split.sgst, total: line.net });
       }
-      await postgres.addAuditEvent(client, null, 'ORDER_CREATED', { orderId: row.id, customer: customerName, total: totals.total });
+      await postgres.addAuditEvent(client, req.user.id, 'ORDER_CREATED', { orderId: row.id, customer: customerName, total: totals.total });
       return { id: Number(row.id), date: date, customer: customerName, customerId: customerId, paymentMode: paymentMode,
         status: orderStatus, items: items, coupon: rawCoupon, subtotal: totals.subtotal, discount: totals.discount, tax: totals.tax, total: totals.total };
     });
@@ -149,7 +150,7 @@ router.post('/orders', async function (req, res, next) {
   }
 });
 
-router.post('/orders/:id/cancel', async function (req, res, next) {
+router.post('/orders/:id/cancel', auth.requireRole('manager', 'admin'), async function (req, res, next) {
   try {
     if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(Number(req.params.id))) {
       return res.status(400).json({ error: 'Order not found' });
@@ -182,7 +183,7 @@ router.post('/orders/:id/cancel', async function (req, res, next) {
       }
 
       var updated = await postgres.updateOrderStatus(client, order.id, 'cancelled', new Date(), reason);
-      await postgres.addAuditEvent(client, null, 'ORDER_CANCELLED', { orderId: order.id, reason: reason });
+      await postgres.addAuditEvent(client, req.user.id, 'ORDER_CANCELLED', { orderId: order.id, reason: reason });
       return { order: await readOrder(updated, client) };
     });
     if (result.error) return res.status(400).json({ error: result.error });

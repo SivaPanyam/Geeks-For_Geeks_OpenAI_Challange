@@ -2,6 +2,7 @@ var express = require('express');
 var postgres = require('../lib/postgres-store')(process.env.DATABASE_URL);
 var ledger = require('../lib/ledger');
 var dates = require('../lib/dates');
+var auth = require('../lib/auth');
 
 var router = express.Router();
 
@@ -31,7 +32,7 @@ router.get('/customers', async function (req, res, next) {
   }
 });
 
-router.post('/customers/:id/settle', async function (req, res, next) {
+router.post('/customers/:id/settle', auth.requireRole('manager', 'admin'), async function (req, res, next) {
   try {
     var body = req.body || {};
     var amount = String(body.amount == null ? '' : body.amount).trim();
@@ -58,7 +59,7 @@ router.post('/customers/:id/settle', async function (req, res, next) {
       var date = dates.today();
       var parts = date.split('/');
       var inserted = await postgres.addSettlement(client, customer.id, parts[2] + '-' + parts[1] + '-' + parts[0], amount, mode, note);
-      await postgres.addAuditEvent(client, null, 'KHATA_SETTLEMENT', {
+      await postgres.addAuditEvent(client, req.user.id, 'KHATA_SETTLEMENT', {
         customerId: customer.id, amount: amount, mode: mode, settlementId: inserted.rows[0].id
       });
       var c = updated.rows[0];

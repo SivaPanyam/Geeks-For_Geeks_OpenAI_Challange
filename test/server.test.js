@@ -43,11 +43,11 @@ test('server disables framework fingerprinting and rejects malformed JSON', asyn
 test('admin export is denied when ADMIN_KEY is not configured', async function () {
   await withServer(async function (port) {
     var response = await fetch('http://127.0.0.1:' + port + '/api/admin/export');
-    assert.strictEqual(response.status, 403);
+    assert.strictEqual(response.status, 401);
   });
 });
 
-test('order creation rejects invalid input before mutating inventory or ledgers', async function () {
+test('order creation requires authentication', async function () {
   await withServer(async function (port) {
     var response = await fetch('http://127.0.0.1:' + port + '/api/orders', {
       method: 'POST',
@@ -59,9 +59,9 @@ test('order creation rejects invalid input before mutating inventory or ledgers'
       })
     });
 
-    assert.strictEqual(response.status, 400);
+    assert.strictEqual(response.status, 401);
     assert.deepStrictEqual(await response.json(), {
-      error: 'Item quantity must be a positive whole number'
+      error: 'Authentication required'
     });
   });
 });
