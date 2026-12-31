@@ -36,3 +36,27 @@ Open `http://localhost:3000`. The container runs migrations before starting. See
 ## Important limits
 
 The app uses PostgreSQL and server-side sessions with cashier, manager, and admin roles. `GET /health` is liveness; `GET /ready` checks the database. Before handling real records, provide HTTPS, managed secrets, offsite backups, access controls, and a reviewed deployment. The current UI lacks a login screen, login rate limiting is not implemented, and the CSP permits inline scripts for existing handlers.
+
+## Deploy on Supabase + Vercel
+
+In Supabase's Connect dialog, copy the transaction pooler connection string (port `6543`) for `DATABASE_URL` and the session pooler string (port `5432`) for `DIRECT_URL`. URL-encode special characters in the password. Run the following locally with the actual session-pooler URL in your environment; never commit credentials:
+
+```bash
+export DIRECT_URL='postgresql://USER:PASSWORD@POOLER_HOST:5432/postgres'
+export SEED_ADMIN_EMAIL='admin@example.com'
+export SEED_ADMIN_PASSWORD='replace-with-a-strong-unique-password'
+export NODE_ENV=production
+npm ci
+npm run migrate
+npm run seed
+```
+
+The seed command inserts anonymized demo records and creates an admin only on its first run. Configure the following in Vercel Project Settings → Environment Variables, then import the repository and deploy:
+
+- `DATABASE_URL`: Supabase transaction-pooler URL, port `6543`.
+- `DIRECT_URL`: Supabase session-pooler URL, port `5432` (used by migration and seed scripts).
+- `ADMIN_KEY`: a strong random secret for the admin export header.
+- `NODE_ENV`: `production`.
+- `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`: initial administrator credentials, used only when running the seed script.
+
+Supabase TLS connections verify certificates. If the local system or deployment environment does not trust the database CA, configure Node's trusted CA certificates rather than disabling verification. Check `/health` and `/ready` after deployment. A warm Vercel instance shares one database pool, limited to one connection; each instance still consumes its own connection.

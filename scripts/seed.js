@@ -1,6 +1,7 @@
 var crypto = require('node:crypto');
 var promisify = require('node:util').promisify;
 var Client = require('pg').Client;
+var postgresConfig = require('../lib/postgres-config');
 var scrypt = promisify(crypto.scrypt);
 
 async function seed(connectionString, options) {
@@ -14,7 +15,7 @@ async function seed(connectionString, options) {
   var salt = crypto.randomBytes(16).toString('hex');
   var derived = await scrypt(password, salt, 64);
   var passwordHash = 'scrypt:' + salt + ':' + derived.toString('hex');
-  var client = new Client({ connectionString: connectionString });
+  var client = new Client(postgresConfig(connectionString));
   await client.connect();
   try {
     await client.query('BEGIN');
@@ -41,7 +42,7 @@ async function seed(connectionString, options) {
 
 module.exports = seed;
 if (require.main === module) {
-  seed(process.env.DATABASE_URL, { email: process.env.SEED_ADMIN_EMAIL, password: process.env.SEED_ADMIN_PASSWORD, production: process.env.NODE_ENV === 'production' }).then(function () {
+  seed(process.env.DIRECT_URL || process.env.DATABASE_URL, { email: process.env.SEED_ADMIN_EMAIL, password: process.env.SEED_ADMIN_PASSWORD, production: process.env.NODE_ENV === 'production' }).then(function () {
     console.log('Seed complete');
   }).catch(function (err) {
     console.error('Seed failed:', err.message);

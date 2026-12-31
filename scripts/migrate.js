@@ -1,10 +1,11 @@
 var fs = require('node:fs/promises');
 var path = require('node:path');
 var Client = require('pg').Client;
+var postgresConfig = require('../lib/postgres-config');
 
 async function migrate(connectionString) {
   if (!connectionString) throw new Error('DATABASE_URL is required');
-  var client = new Client({ connectionString: connectionString });
+  var client = new Client(postgresConfig(connectionString));
   await client.connect();
   try {
     await client.query('BEGIN');
@@ -30,7 +31,7 @@ async function migrate(connectionString) {
 
 module.exports = migrate;
 if (require.main === module) {
-  migrate(process.env.DATABASE_URL).then(function () {
+  migrate(process.env.DIRECT_URL || process.env.DATABASE_URL).then(function () {
     console.log('Migrations complete');
   }).catch(function (err) {
     console.error('Migration failed:', err.message);
