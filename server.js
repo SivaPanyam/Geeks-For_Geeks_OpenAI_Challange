@@ -13,6 +13,13 @@ var reportRoutes = require('./routes/reports');
 
 var app = express();
 app.disable('x-powered-by');
+app.use(function (req, res, next) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+  next();
+});
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -54,7 +61,9 @@ app.use(function (err, req, res, next) {
   if (err && err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON request body' });
   }
-  next(err);
+  if (res.headersSent) return next(err);
+  var status = err.status >= 400 && err.status < 500 ? err.status : 500;
+  res.status(status).json({ error: status === 500 ? 'Internal server error' : 'Invalid request' });
 });
 
 // app.get('/api/orders/:id/pdf', function (req, res) { ... });  // never finished
