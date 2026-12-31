@@ -42,7 +42,7 @@ app.get('/orders/:id/invoice', auth.requireAuth, async function (req, res, next)
       status: row.status, coupon: row.coupon, total: Number(row.total),
       items: items.map(function (item) {
         return { id: Number(item.product_id), sku: item.sku, name: item.name, hsn: item.hsn,
-          price: Number(item.unit_price), qty: item.quantity };
+          price: Number(item.unit_price), qty: item.quantity, gstRate: Number(item.gst_rate) / 100 };
       })
     }));
   } catch (err) {
