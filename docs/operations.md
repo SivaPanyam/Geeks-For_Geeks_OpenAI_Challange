@@ -2,16 +2,16 @@
 
 ## Start
 
-Install the locked dependencies with `npm ci`. Set `PORT` and a strong `ADMIN_KEY`, then run `npm start`. Place the service behind an HTTPS reverse proxy in any non-local environment.
+Copy `.env.example` to `.env`, replace the placeholder credentials, and run `docker compose up --build -d`. Then run `docker compose exec app npm run seed` once for the initial admin and anonymized demo data. The app applies migrations on startup; a named volume persists PostgreSQL data. Compose binds the app to localhost: put an HTTPS reverse proxy in front of it for remote access. Production startup requires `DATABASE_URL` and `ADMIN_KEY`; sessions use random tokens and do not use `SESSION_SECRET`.
 
 ## Backup and recovery
 
-Back up `data/db.json` before deployments and before manual data corrections. Restore only while the service is stopped, validate JSON syntax, then run `npm test` before bringing the service back online.
+Use `scripts/backup-db.sh /secure/path/backup.dump` where `pg_dump` and `DATABASE_URL` are available. With Compose, `docker compose exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > backup.dump` creates a custom-format backup when the variables are set in your shell. Store encrypted copies offsite and test restores with `pg_restore` into an isolated database. Stop application writes before restoring.
 
 ## Monitoring
 
-Monitor process uptime, HTTP 4xx/5xx rates, free disk space, and the size/validity of `data/db.json`. A malformed or concurrently overwritten JSON store can stop every API route that reads it.
+Monitor `/health`, `/ready`, HTTP 4xx/5xx rates, PostgreSQL availability, storage, backup success, and restore tests. `/ready` returns 503 if the database query fails.
 
 ## Production readiness gap
 
-The JSON store has no transactional concurrency control. For multi-user or financial production use, migrate to a managed transactional database, add authentication and role authorization, introduce structured logs and backups, and keep secrets in the deployment platform.
+Before real financial use, review login rate limiting, CSRF protections, secure session handling, financial calculations, monitoring, and disaster recovery. The browser UI does not yet provide login, and the CSP allows inline scripts for existing handlers. Store secrets in a deployment secret manager.

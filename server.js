@@ -23,6 +23,19 @@ app.use(function (req, res, next) {
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.get('/health', function (req, res) {
+  res.json({ status: 'ok' });
+});
+
+app.get('/ready', async function (req, res) {
+  try {
+    await store.query('SELECT 1');
+    res.json({ status: 'ready' });
+  } catch (err) {
+    res.status(503).json({ status: 'unavailable' });
+  }
+});
+
 app.use('/api', require('./routes/auth'));
 app.use('/api', auth.requireAuth);
 app.use('/api/admin', auth.requireRole('admin'));
@@ -70,8 +83,11 @@ app.use(function (err, req, res, next) {
 
 if (require.main === module) {
   if (process.env.NODE_ENV === 'production') {
-    console.error('Production mode is unavailable: transactional storage and authentication are not yet integrated.');
-    process.exit(1);
+    var missing = ['DATABASE_URL', 'ADMIN_KEY'].filter(function (name) { return !process.env[name] || !process.env[name].trim(); });
+    if (missing.length) {
+      console.error('Missing required production environment variables: ' + missing.join(', '));
+      process.exit(1);
+    }
   }
   app.listen(config.port, function () {
     console.log('ShopLedger listening on http://localhost:' + config.port);

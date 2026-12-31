@@ -3,15 +3,15 @@ var assert = require('node:assert');
 var spawnSync = require('node:child_process').spawnSync;
 var app = require('../server');
 
-test('production startup fails closed until authentication and transactional storage are integrated', function () {
+test('production startup fails when required configuration is missing', function () {
   var result = spawnSync(process.execPath, ['server.js'], {
     cwd: require('node:path').join(__dirname, '..'),
-    env: Object.assign({}, process.env, { NODE_ENV: 'production' }),
+    env: Object.assign({}, process.env, { NODE_ENV: 'production', DATABASE_URL: '', ADMIN_KEY: '' }),
     encoding: 'utf8',
     timeout: 5000
   });
   assert.strictEqual(result.status, 1);
-  assert.match(result.stderr, /transactional storage and authentication are not yet integrated/);
+  assert.match(result.stderr, /Missing required production environment variables: DATABASE_URL, ADMIN_KEY/);
 });
 
 function withServer(run) {
@@ -25,6 +25,17 @@ function withServer(run) {
     });
   });
 }
+
+test('health and readiness endpoints are public', { skip: !process.env.TEST_DATABASE_URL }, async function () {
+  await withServer(async function (port) {
+    var health = await fetch('http://127.0.0.1:' + port + '/health');
+    assert.strictEqual(health.status, 200);
+    assert.deepStrictEqual(await health.json(), { status: 'ok' });
+    var ready = await fetch('http://127.0.0.1:' + port + '/ready');
+    assert.strictEqual(ready.status, 200);
+    assert.deepStrictEqual(await ready.json(), { status: 'ready' });
+  });
+});
 
 test('server disables framework fingerprinting and rejects malformed JSON', async function () {
   await withServer(async function (port) {
