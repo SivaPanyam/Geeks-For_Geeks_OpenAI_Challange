@@ -29,6 +29,7 @@ Open `http://localhost:3000`. The container runs migrations before starting. See
 - [Feature map](docs/feature-map.md)
 - [Development guide](docs/development.md)
 - [Operations guide](docs/operations.md)
+- [CI and deployment](docs/ci-cd.md)
 - [Architecture diagram](docs/architecture.svg)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
